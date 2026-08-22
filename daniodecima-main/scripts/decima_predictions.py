@@ -39,6 +39,7 @@ src_dir = f'{os.path.dirname(__file__)}/../src/decima/'
 sys.path.insert(0, src_dir)  # before installed lightning pkg
 from read_hdf5 import HDF5Dataset, list_genes
 from lightning import LightningModel
+from decima_model import skip_pretrained_init
 
 print("Loading anndata")
 ad = anndata.read_h5ad(args.matrix_file)
@@ -54,7 +55,10 @@ ds = HDF5Dataset(
 )
 
 print("Instantiate and load model")
-model = LightningModel(model_params, train_params, data_params)
+with skip_pretrained_init():
+    # The state_dict below replaces every parameter, so the init-weight
+    # fetch is wasted and needs a path external users do not have.
+    model = LightningModel(model_params, train_params, data_params)
 model.load_state_dict(state_dict)
 model.eval()
 models = [model.to(device)]

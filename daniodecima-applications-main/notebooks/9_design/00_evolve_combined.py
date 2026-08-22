@@ -91,8 +91,11 @@ def load_model(checkpoint_path, device):
     src_dir = '/hpc/mydata/mathias.voges/Projects/research/seq2fun/step/daniodecima-main/src/decima/'
     sys.path.insert(0, src_dir)
     from lightning import LightningModel
+    from decima_model import skip_pretrained_init
     
-    model = LightningModel(model_params, train_params, data_params)
+    with skip_pretrained_init():
+        # state_dict below replaces every parameter; skip the init fetch
+        model = LightningModel(model_params, train_params, data_params)
     model.load_state_dict(state_dict)
     model = model.to(device)
     model.eval()

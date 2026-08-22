@@ -12,6 +12,7 @@ import os
 import random
 import numpy as np
 from contextlib import contextmanager
+from contextvars import ContextVar
 
 
 # Directory that holds the original Decima checkpoints rep{N}.ckpt. Only
@@ -22,7 +23,7 @@ DECIMA_HUMAN_CHECKPOINT_DIR_ENV = "DECIMA_HUMAN_CHECKPOINT_DIR"
 # While true, DecimaModel builds the architecture and fetches no pretrained
 # weights. LightningModel.load_from_checkpoint sets it, because a full
 # fine-tuned state_dict replaces every tensor straight after the build.
-_SKIP_PRETRAINED_INIT = False
+_SKIP_PRETRAINED_INIT = ContextVar("_SKIP_PRETRAINED_INIT", default=False)
 
 
 @contextmanager
@@ -38,13 +39,11 @@ def skip_pretrained_init(skip: bool = True):
         skip: Set to False to keep the fetch. This makes the context manager
             a no-op, which is useful for a partial (strict=False) load.
     """
-    global _SKIP_PRETRAINED_INIT
-    previous = _SKIP_PRETRAINED_INIT
-    _SKIP_PRETRAINED_INIT = skip
+    token = _SKIP_PRETRAINED_INIT.set(skip)
     try:
         yield
     finally:
-        _SKIP_PRETRAINED_INIT = previous
+        _SKIP_PRETRAINED_INIT.reset(token)
 
 
 class DecimaModel(BaseModel):
@@ -80,7 +79,7 @@ class DecimaModel(BaseModel):
         # full state_dict is loaded straight after the build. The architecture
         # is the same for every init_mode, so the fetched weights would only be
         # overwritten. This is what lets a released checkpoint load offline.
-        if _SKIP_PRETRAINED_INIT and init_mode == "pretrained":
+        if _SKIP_PRETRAINED_INIT.get() and init_mode == "pretrained":
             print(
                 f"Skipping the {pretrained_source} weight fetch: "
                 "a full state_dict is loaded after the build"

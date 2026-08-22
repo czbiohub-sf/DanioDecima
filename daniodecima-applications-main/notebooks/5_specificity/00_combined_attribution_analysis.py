@@ -36,13 +36,15 @@ data_params = ckpt['hyper_parameters'].get('data_params', {})
 # Add Decima to path
 sys.path.append('/hpc/mydata/mathias.voges/Projects/research/seq2fun/step/daniodecima-main/src/decima/')
 from lightning import LightningModel
+from decima_model import skip_pretrained_init
 from interpret import extract_gene_data
 from captum.attr import InputXGradient
 from grelu.transforms.prediction_transforms import Aggregate
 from genome import read_gtf
 
 # Create model and load weights
-model = LightningModel(model_params, train_params, data_params)
+with skip_pretrained_init():
+    model = LightningModel(model_params, train_params, data_params)
 model.load_state_dict(state_dict)
 model.eval()
 

@@ -8,8 +8,43 @@ from torch import nn
 from grelu.model.models import BorzoiModel, BaseModel
 from grelu.model.heads import ConvHead
 from huggingface_hub import hf_hub_download
+import os
 import random
 import numpy as np
+from contextlib import contextmanager
+
+
+# Directory that holds the original Decima checkpoints rep{N}.ckpt. Only
+# pretrained_source="decima-human" reads it, and only when a model is trained
+# from those weights. Loading a released DanioDecima checkpoint does not need it.
+DECIMA_HUMAN_CHECKPOINT_DIR_ENV = "DECIMA_HUMAN_CHECKPOINT_DIR"
+
+# While true, DecimaModel builds the architecture and fetches no pretrained
+# weights. LightningModel.load_from_checkpoint sets it, because a full
+# fine-tuned state_dict replaces every tensor straight after the build.
+_SKIP_PRETRAINED_INIT = False
+
+
+@contextmanager
+def skip_pretrained_init(skip: bool = True):
+    """
+    Build DecimaModel without a pretrained weight fetch.
+
+    Use this when a complete state_dict is loaded straight after the build.
+    The architecture does not depend on init_mode, so the model ends up with
+    the same tensors, and no download or shared filesystem is needed.
+
+    Args:
+        skip: Set to False to keep the fetch. This makes the context manager
+            a no-op, which is useful for a partial (strict=False) load.
+    """
+    global _SKIP_PRETRAINED_INIT
+    previous = _SKIP_PRETRAINED_INIT
+    _SKIP_PRETRAINED_INIT = skip
+    try:
+        yield
+    finally:
+        _SKIP_PRETRAINED_INIT = previous
 
 
 class DecimaModel(BaseModel):
@@ -24,8 +59,12 @@ class DecimaModel(BaseModel):
             n_tasks: Number of prediction tasks (genes)
             replicate: Replicate number for pretrained weights
             mask: Whether to add a channel for gene mask
-            init_mode: Initialization mode - "pretrained", "random", "xavier", "kaiming", or "zeros"
-            pretrained_source: Source of pretrained weights - "wandb" or "local"
+            init_mode: Initialization mode - "pretrained", "random", "xavier",
+                "kaiming", "zeros", or "none". Use "none" to build the architecture
+                and load no weights at all. This is the correct mode when a full
+                state_dict is loaded straight after the build.
+            pretrained_source: Source of pretrained weights - "wandb-human",
+                "wandb-mouse", "decima-human", or "local"
             wandb_project: WandB project path (if using wandb)
             checkpoint_path: Path to local checkpoint file (if using local)
             seed: Random seed for reproducibility (default: 42)
@@ -36,6 +75,17 @@ class DecimaModel(BaseModel):
         self._set_seed(seed)
 
         self.mask = mask
+
+        # Build the architecture alone when the caller asks for it, or when a
+        # full state_dict is loaded straight after the build. The architecture
+        # is the same for every init_mode, so the fetched weights would only be
+        # overwritten. This is what lets a released checkpoint load offline.
+        if _SKIP_PRETRAINED_INIT and init_mode == "pretrained":
+            print(
+                f"Skipping the {pretrained_source} weight fetch: "
+                "a full state_dict is loaded after the build"
+            )
+            init_mode = "none"
 
         # Initialize so static analysis sees these defined on every path
         # (each branch below assigns them or raises before we reach the
@@ -84,6 +134,19 @@ class DecimaModel(BaseModel):
                     print(f"Error loading Borzoi human weights from HuggingFace: {e}")
                     raise RuntimeError(f"Pretrained weight loading failed: {e}") from e
             elif pretrained_source == "decima-human":
+                checkpoint_dir = checkpoint_path or os.environ.get(
+                    DECIMA_HUMAN_CHECKPOINT_DIR_ENV
+                )
+                if not checkpoint_dir:
+                    raise FileNotFoundError(
+                        "pretrained_source='decima-human' reads the original Decima "
+                        "checkpoints. Set the environment variable "
+                        f"{DECIMA_HUMAN_CHECKPOINT_DIR_ENV} to the directory "
+                        "that holds rep{N}.ckpt, or pass checkpoint_path. To "
+                        "load a released DanioDecima checkpoint you do not need "
+                        "them: use LightningModel.load_from_checkpoint, which "
+                        "skips this step."
+                    )
                 try:
                     # Create the base model architecture for human
                     model = BorzoiModel(
@@ -117,9 +180,14 @@ class DecimaModel(BaseModel):
                     )
                     model.embedding.conv_tower.blocks[0].conv = new_first_conv
 
-                    checkpoint = torch.load(f"/hpc/scratch/group.data.science/mathias.voges/zebrahub-decima/decima_checkpoints_lal/rep{replicate}.ckpt", weights_only=False)
+                    decima_ckpt = os.path.join(
+                        checkpoint_dir, f"rep{replicate}.ckpt"
+                    )
+                    checkpoint = torch.load(
+                        decima_ckpt, map_location="cpu", weights_only=False
+                    )
                     state_dict = checkpoint['state_dict']
-                    print(f"Loaded checkpoint from /hpc/scratch/group.data.science/mathias.voges/zebrahub-decima/decima_checkpoints_lal/rep{replicate}.ckpt")
+                    print(f"Loaded checkpoint from {decima_ckpt}")
 
                     filtered_state_dict = {}
                     for key, value in state_dict.items():
@@ -242,6 +310,9 @@ class DecimaModel(BaseModel):
                 final_pool_func=None,
             )
             for name, param in model.named_parameters():
+                if init_mode == "none":
+                    # Keep the PyTorch default values. The state_dict replaces them.
+                    break
                 if 'weight' in name:
                     if init_mode == "xavier":
                         nn.init.xavier_uniform_(param)

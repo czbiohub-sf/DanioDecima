@@ -133,3 +133,45 @@ one whose numbers moved): per-gene Pearson mean/median 0.2395 / 0.2220, per-pseu
 four numbers is the check that closes this out. It is the one link in the argument that does
 not depend on our filesystem.
 
+
+## Draft metadata applied, 29 October 2026
+
+Zenodo draft 23699899, the new version of record 20348536. The files were staged first; the
+metadata was corrected afterwards because it still described the old contents.
+
+`version` was unset on the draft and is now `v0.1.1-preprint`. The published version is
+`v0.1.0-preprint`.
+
+The description carried one sentence from v0.1.0-preprint that is false for this version:
+
+> 16 fine-tuned PyTorch Lightning checkpoints (`last.ckpt`) covering the four
+> initialization strategies (Human-Decima, Human-Borzoi, Mouse-Borzoi, Random) x 4
+> replicates each
+
+Three errors in one sentence, the same three the MANIFEST had. It names `last.ckpt`, it
+counts four initialisation strategies where three are pretrained and one is random, and
+"x 4 replicates each" repeats the replicate-seed conflation. The replacement reads:
+
+> 16 fine-tuned PyTorch Lightning checkpoints, one per run: the best-validation
+> checkpoint selected by `ModelCheckpoint(monitor="val_loss", mode="min")`, which is the
+> checkpoint the published figures were computed from. Three pretrained initializations
+> (Human-Decima, Human-Borzoi, Mouse-Borzoi) x 4 replicates at a fixed fine-tuning seed
+> of 42, plus 4 randomly initialized runs at seeds 42-45. The replicate index selects
+> which upstream pretrained checkpoint the run started from; it is not a training seed.
+
+A note at the top of the description states that v0.1.1-preprint replaces v0.1.0-preprint,
+that v0.1.0-preprint shipped each run's `last.ckpt` by mistake, and that those files do not
+reproduce the published per-gene correlations for the randomly initialised arm. The code
+archive bullet now says the tar.gz is unchanged from v0.1.0-preprint, because the tag inside
+it stays `v0.1.0-preprint` while the record version moves on.
+
+State after the update, read back from the API:
+
+- draft 18 files, 33,004,933,752 bytes, `state: unsubmitted`, `submitted: false`
+- all 16 checkpoint md5s match the table above, 0 mismatches
+- `MANIFEST.md` md5 `46abfc3464c62faf093e188083b6f58f`, the generated file
+- `DanioDecima-v0.1.0-preprint.tar.gz` md5 `c170946185f8d4a6e6749822cccf1964`, carried over
+- record 20348536 unchanged, still `v0.1.0-preprint`, last updated 2026-05-26
+
+Not published. The concept DOI `10.5281/zenodo.20348535` resolves to the newest published
+version, so the preprint citation needs no change.

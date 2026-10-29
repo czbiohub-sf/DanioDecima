@@ -25,6 +25,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -102,6 +103,53 @@ def resolve_sources(prep, manifest_path):
     return rows, problems
 
 
+def _curl(args, token, timeout=7200):
+    """Run curl with the bearer token sent on stdin as a config file.
+
+    curl reads the auth header from that config file, so the token never
+    appears in the process arguments, where `ps` would expose it.
+    """
+    cmd = ["curl", "-sS", "--max-time", str(timeout), "-K", "-"] + args
+    config = 'header = "Authorization: Bearer %s"\n' % token
+    proc = subprocess.run(cmd, input=config, capture_output=True, text=True)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def draft_checksum(draft, key, token):
+    """Return the md5 Zenodo currently holds for this key, or None."""
+    url = f"{API}/records/{draft}/draft/files/{key}"
+    rc, out, _ = _curl([url], token, timeout=120)
+    if rc != 0:
+        return None
+    try:
+        body = json.loads(out)
+    except ValueError:
+        return None
+    chk = body.get("checksum")
+    return chk.split(":", 1)[1] if chk else None
+
+
+def replace_draft_file(draft, key, path, token):
+    """Delete the key if present, upload `path` under it, commit, return md5."""
+    base = f"{API}/records/{draft}/draft/files"
+    _curl(["-X", "DELETE", f"{base}/{key}"], token, timeout=300)
+    _curl(["-X", "POST", "-H", "Content-Type: application/json",
+           "-d", json.dumps([{"key": key}]), base], token, timeout=300)
+    rc, _, err = _curl(["-X", "PUT", "-H", "Content-Type: application/octet-stream",
+                        "--data-binary", f"@{path}", f"{base}/{key}/content"],
+                       token)
+    if rc != 0:
+        raise RuntimeError(f"upload of {key} failed: {err[:300]}")
+    rc, out, err = _curl(["-X", "POST", f"{base}/{key}/commit"], token, timeout=600)
+    if rc != 0:
+        raise RuntimeError(f"commit of {key} failed: {err[:300]}")
+    try:
+        chk = json.loads(out).get("checksum", "")
+    except ValueError:
+        raise RuntimeError(f"commit of {key} returned non-JSON: {out[:200]}")
+    return chk.split(":", 1)[1] if chk else None
+
+
 def write_log(path, record_id, published, rows, total):
     """Write the provenance record: release name, source path, hashes, sizes.
 
@@ -174,6 +222,8 @@ def main():
                        help="default: verify everything, write nothing")
     group.add_argument("--execute", action="store_true",
                        help="create the draft and upload; still stops before publish")
+    ap.add_argument("--draft", default=None,
+                    help="draft record id to upload into (with --execute)")
     ap.add_argument("--log", default=None,
                     help="write a provenance log of what was resolved and hashed")
     args = ap.parse_args()
@@ -261,10 +311,55 @@ def main():
     if not token:
         print("\nZENODO_TOKEN is not set; --execute needs it.", file=sys.stderr)
         return 1
+    if not args.draft:
+        print("\n--execute needs --draft <id>. Create the draft first with "
+              "POST /api/records/<record>/versions, then import its files.",
+              file=sys.stderr)
+        return 1
 
-    print("\n--execute is not implemented yet: the upload path is written only "
-          "after a dry run is reviewed.", file=sys.stderr)
-    return 1
+    draft = args.draft
+    print(f"\n--- uploading into draft {draft} ---")
+    print("Resumable: a file whose draft checksum already matches is skipped.\n")
+
+    uploaded = skipped = 0
+    for i, r in enumerate(rows, 1):
+        key, want = r["release"], r["md5"]
+        have = draft_checksum(draft, key, token)
+        if have == want:
+            print(f"[{i:2}/16] {key:<40} already correct, skipped")
+            skipped += 1
+            continue
+        print(f"[{i:2}/16] {key:<40} uploading {r['size'] / 2**30:.2f} GiB ...",
+              flush=True)
+        got = replace_draft_file(draft, key, r["source"], token)
+        if got != want:
+            print(f"\nREFUSING TO CONTINUE: {key} uploaded as {got}, expected "
+                  f"{want}. The draft is left in place for inspection.",
+                  file=sys.stderr)
+            return 1
+        print(f"         -> md5 {got} verified")
+        uploaded += 1
+
+    print(f"\nuploaded {uploaded}, skipped {skipped}")
+
+    # Final pass: re-read every checksum from Zenodo and compare.
+    print("\n--- verifying all 16 against Zenodo ---")
+    bad = []
+    for r in rows:
+        have = draft_checksum(draft, r["release"], token)
+        state = "OK" if have == r["md5"] else "MISMATCH"
+        if have != r["md5"]:
+            bad.append(r["release"])
+        print(f"  {state:<9}{r['release']:<40}{have}")
+    if bad:
+        print(f"\n{len(bad)} file(s) wrong: {', '.join(bad)}", file=sys.stderr)
+        return 1
+
+    print("\nAll 16 verified. The draft is staged and NOT published.")
+    print(f"  review:  https://zenodo.org/uploads/{draft}")
+    print(f"  publish: POST {API}/records/{draft}/draft/actions/publish")
+    print("Publishing is irreversible and is left to a person.")
+    return 0
 
 
 if __name__ == "__main__":

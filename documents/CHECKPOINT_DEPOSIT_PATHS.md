@@ -168,8 +168,8 @@ it stays `v0.1.0-preprint` while the record version moves on.
 State after the update, read back from the API:
 
 - draft 18 files, 33,004,933,752 bytes, `state: unsubmitted`, `submitted: false`
-- `publication_date` 2026-10-29. It was 2026-10-27, the day the draft was created,
-  which Zenodo set by itself.
+- `publication_date` 2026-11-07, the day of publication. Zenodo had set it to the day
+  the draft was created, 2026-10-27, and does not update it at publish.
 - all 16 checkpoint md5s match the table above, 0 mismatches
 - `MANIFEST.md` md5 `46abfc3464c62faf093e188083b6f58f`, the generated file
 - `DanioDecima-v0.1.0-preprint.tar.gz` md5 `c170946185f8d4a6e6749822cccf1964`, carried over

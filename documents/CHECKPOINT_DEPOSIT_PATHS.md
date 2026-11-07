@@ -175,5 +175,9 @@ State after the update, read back from the API:
 - `DanioDecima-v0.1.0-preprint.tar.gz` md5 `c170946185f8d4a6e6749822cccf1964`, carried over
 - record 20348536 unchanged, still `v0.1.0-preprint`, last updated 2026-05-26
 
+The deposited `MANIFEST.md` keeps the paragraph that states what the earlier manifest got
+wrong, decided 7 November 2026. A reader who compares the two versions needs to know which
+one to trust, and the manifest is where they will look.
+
 Not published. The concept DOI `10.5281/zenodo.20348535` resolves to the newest published
 version, so the preprint citation needs no change.

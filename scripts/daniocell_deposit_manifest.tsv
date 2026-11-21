@@ -1,0 +1,14 @@
+# The 4 DanioCell checkpoints to deposit on Zenodo, one row per file.
+#
+# run_dir is relative to the checkpoint root (--root or $DANIOCELL_CKPT_ROOT).
+# checkpoint is the best-validation file of the run, written by
+# ModelCheckpoint(monitor="val_loss", mode="min", save_top_k=1).
+# md5 is that file's md5, measured on 2026-11-18 and again on 2026-11-21.
+# last_ckpt_md5 is the md5 of the same run's last.ckpt. The deposit script refuses
+# any file whose md5 equals one of these. last.ckpt has the same byte size as the
+# best file, so only the md5 tells them apart.
+rep	run_dir	checkpoint	md5	last_ckpt_md5
+0	daniocell_experiments_20260406_114453/pretrained_decima-human_rep0_lr3e-05_seed42/version_0	epoch=8-step=7263.ckpt	c8bafb3afc9a17a71d85e9e56ec3c121	a25e95b626b7c545ce3e0e08279fa3ed
+1	daniocell_experiments_20260406_114453/pretrained_decima-human_rep1_lr3e-05_seed42/version_0	epoch=2-step=2421.ckpt	7fee82e11f2f86fc389daf26aded6233	868047624cbd3f7f93175b73a1712eda
+2	daniocell_experiments_20260406_114453/pretrained_decima-human_rep2_lr3e-05_seed42/version_0	epoch=3-step=3228.ckpt	374bc8dcfcf0d536cfaa897deeb14e35	e3eafeb99546f79d2a0b7ee1d7e9f621
+3	daniocell_experiments_20260406_114453/pretrained_decima-human_rep3_lr3e-05_seed42/version_0	epoch=7-step=6456.ckpt	a763cbe9854e962a2e63903443ea0001	623799e133e9bab0ec38b4e270501be5

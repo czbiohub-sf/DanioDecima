@@ -27,7 +27,7 @@ import os, sys
 sys.path.append(os.path.dirname(__file__))
 sys.path.insert(0, '/code/decima/src/decima')
 
-from decima_model import DecimaModel
+from decima_model import DecimaModel, skip_pretrained_init
 from loss import TaskWisePoissonMultinomialLoss
 
 
@@ -115,6 +115,47 @@ class LightningModel(pl.LightningModule):
         # Initialize prediction transform
         self.reset_transform()
         
+
+    @classmethod
+    def load_from_checkpoint(
+        cls,
+        checkpoint_path,
+        map_location=None,
+        hparams_file=None,
+        strict=None,
+        **kwargs,
+    ) -> "LightningModel":
+        """
+        Load a saved LightningModel.
+
+        A saved state_dict holds every parameter and buffer of the model. The
+        pretrained weights named in the saved hyper-parameters are therefore
+        overwritten as soon as the state_dict is applied. This method builds the
+        architecture without fetching them, so a released DanioDecima checkpoint
+        loads with no network access and no shared filesystem.
+
+        A partial load (strict=False) still fetches the pretrained weights,
+        because they then supply the tensors the state_dict leaves out.
+
+        Args:
+            checkpoint_path: Path to the saved checkpoint
+            map_location: Device to map the loaded tensors to
+            hparams_file: Optional file of hyper-parameters that overrides the
+                hyper-parameters saved in the checkpoint
+            strict: Whether the state_dict must match the model exactly
+            kwargs: Values that override the saved hyper-parameters
+
+        Returns:
+            The loaded model
+        """
+        with skip_pretrained_init(strict is not False):
+            return super().load_from_checkpoint(
+                checkpoint_path,
+                map_location=map_location,
+                hparams_file=hparams_file,
+                strict=strict,
+                **kwargs,
+            )
 
     def format_input(self, x: Union[Tuple[Tensor, Tensor], Tensor]) -> Tensor:
         """

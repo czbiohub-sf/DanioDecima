@@ -131,11 +131,14 @@ def load_model(checkpoint_path, device):
         
         log_progress("Importing LightningModel...")
         from lightning import LightningModel
+        from decima_model import skip_pretrained_init
         log_progress("✓ LightningModel imported")
         
         log_progress("Instantiating model...")
         # Instantiate and load model
-        model = LightningModel(model_params, train_params, data_params)
+        with skip_pretrained_init():
+            # state_dict below replaces every parameter; skip the init fetch
+            model = LightningModel(model_params, train_params, data_params)
         log_progress("✓ Model instantiated")
         
         log_progress("Loading state dictionary...")

@@ -86,7 +86,7 @@ The fourth workflow implements comprehensive model evaluation with emphasis on c
 The evaluation pipeline (`01_evaluate_celltypes.ipynb`) implements multi-faceted performance assessment:
 
 - **Gene-Level Metrics**: Pearson correlation coefficients computed between predicted and observed expression for each gene
-- **Cell-Type Metrics**: Performance evaluated separately for each of the 85 cell-type × timepoint combinations
+- **Cell-Type Metrics**: Performance evaluated separately for each of the 304 cell-type × timepoint combinations
 - **Statistical Testing**: Mann-Whitney U tests with FDR correction (Benjamini-Hochberg) applied to assess significant performance differences between model configurations
 
 ### **4.2 Developmental Stage Analysis**

@@ -11,7 +11,7 @@ DanioDecima extends the Borzoi architecture to predict cell-type-specific gene e
 ## Key Features
 
 - **Multi-species Transfer Learning**: Systematic comparison of human vs. mouse pretrained models for zebrafish expression prediction
-- **Cell-Type Specificity**: Predictions across 85 cell-type × developmental timepoint combinations
+- **Cell-Type Specificity**: Predictions across 304 cell-type × developmental timepoint combinations
 - **Attribution Analysis**: Model interpretability through genomic feature attribution to assess conservation confounding
 - **Regulatory Element Design**: Directed evolution pipeline for generating cell-type-specific synthetic promoters
 - **Comprehensive Evaluation**: Statistical framework for model performance assessment across developmental stages
@@ -49,6 +49,7 @@ DanioDecima extends the Borzoi architecture to predict cell-type-specific gene e
 
 ```
 daniodecima-applications-main/notebooks/
+├── 0_sc_data_prep/      # Single-cell preprocessing; build_pseudobulk.py rebuilds the target
 ├── 2_dataset/           # Data exploration and preprocessing
 ├── 4_evaluation/        # Model evaluation and performance analysis
 ├── 5_specificity/       # Attribution analysis pipeline
@@ -59,6 +60,40 @@ daniodecima-main/scripts/
 ├── decima_predictions.py       # Prediction generation
 └── submit_*.sh                 # SLURM job submission scripts
 ```
+
+## Reproducing the training target
+
+The model's target is 304 pseudobulks, one for each (developmental timepoint, fine cell-type
+label) pair, pooled from 120,444 cells across ten timepoints.
+
+The fine cell-type labels are published in the ten per-stage Zebrahub files (figshare 20510367),
+each in the obs column `zebrafish_anatomy_ontology_class`. The merged atlas
+`zf_atlas_full_v4_release.h5ad` reuses that same column name for a coarse 10-class label, so the
+fine labels are not visible in the merged file. The file
+`daniodecima-applications-main/notebooks/0_sc_data_prep/annotation_fine_celltypes.csv` restores
+the fine label for every cell, keyed by `cell_id` (the atlas barcode).
+
+To rebuild the 304-pseudobulk count matrix from the public atlas and that CSV, in an environment
+with scanpy ≥ 1.10 and anndata ≥ 0.11:
+
+```bash
+python daniodecima-applications-main/notebooks/0_sc_data_prep/build_pseudobulk.py \
+    --atlas zf_atlas_full_v4_release.h5ad \
+    --out zebrahub_pseudobulk_counts.h5ad
+```
+
+The script maps the fine label and the timepoint onto the atlas cells by barcode, sums
+`layers['counts']` over each group, and asserts 304 pseudobulks, 154 labels and 120,444 cells. On
+the released inputs the summed counts match the training target on all 31,767 shared genes.
+
+When you compare counts against the processed target, align genes by its `var['gene']` column, not
+the var index: about 2% of index labels carry permuted duplicate-symbol suffixes, so a var-index
+lookup returns the wrong row for those genes.
+
+The downstream processing that produced the model's HDF5 input (gene filtering to 31,767 genes,
+the per-million and log1p layers, the GRCz11 intervals, and the chromosome split) is not
+reproduced by this script. The file `zf-prep.py` in the same directory is an unrelated earlier
+analysis and does not build this target.
 
 ## Requirements
 

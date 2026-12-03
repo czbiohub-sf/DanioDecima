@@ -2,6 +2,13 @@
 # (Chan Zuckerberg Biohub) on 2026-05-10. See daniodecima-main/FORK_NOTES.md for the scope of
 # modifications. Original copyright Genentech, Inc., 2024 (Genentech Non-Commercial
 # Software License v1.0).
+#
+# NOTE: this script did not produce the released DanioDecima checkpoints. The sixteen
+# released Zebrahub runs were trained with scripts/decima_finetune.py, launched by
+# scripts/submit_decima_finetune.sh. This file is an earlier entry point, kept for
+# reference. Its settings differ from the released runs: max_epochs is 100 (released: 40),
+# it sets no early stopping (released: patience 10, min_delta 1e-4), and
+# --pretrained_source has no "decima-human" option.
 
 import anndata
 import os, sys

@@ -16,14 +16,14 @@ files also carry per-file change-notices in their headers.
 
 | Category | Count |
 |---|---|
-| Pristine (byte-equal to upstream HEAD) | 11 |
-| Modified | 8 |
+| Pristine (byte-equal to upstream HEAD) | 10 |
+| Modified | 9 |
 | New (added by DanioDecima authors) | 10 |
 | Deleted (upstream-only material removed for our scope) | 19 |
 
 ---
 
-## Modified files (8)
+## Modified files (9)
 
 Each file below differs from upstream HEAD. The change-notice header in each
 file states the modification scope.
@@ -36,7 +36,8 @@ file states the modification scope.
 | `src/decima/loss.py` | Split Poisson and multinomial loss components for separate logging during training. |
 | `src/decima/evaluate.py` | Bug fix: `auprc, auroc = np.nan` → `np.nan, np.nan` (tuple-unpack crash when all labels are positive or all negative for a cell type). |
 | `src/decima/visualize.py` | Trivial axis/label tweak. |
-| `scripts/finetune.py` | `sys.path.append` → `sys.path.insert(0, ...)` so the local `src/decima/` shadows the installed `lightning` package. Removed previously-exposed WandB API key. |
+| `src/decima/write_hdf5.py` | Added a `genome` argument to `write_hdf5()` and passed it to the sequence encoder. Upstream fixes the genome to `hg38`. |
+| `scripts/finetune.py` | `sys.path.append` → `sys.path.insert(0, ...)` so the local `src/decima/` shadows the installed `lightning` package. Removed previously-exposed WandB API key. Added a notice that this script did not produce the released checkpoints; `scripts/decima_finetune.py` did. |
 | `scripts/predict_genes.py` | Same `sys.path` ordering fix. |
 
 ## New files (10)
@@ -52,7 +53,7 @@ Files added by the DanioDecima authors that have no upstream counterpart.
 | `scripts/finetune_temporal.py` | Fine-tuning entry point for the temporal model. |
 | `scripts/predict_genes_temporal.py` | Prediction entry point for the temporal model. |
 | `scripts/submit_decima_finetune.sh` | SLURM job submission script for fine-tuning. |
-| `scripts/submit_decima.sh` | SLURM job submission script for inference. |
+| `scripts/submit_decima.sh` | SLURM job submission script for the earlier `scripts/finetune.py` entry point. Not used for the released runs. |
 | `scripts/README_decima_finetune.md` | Fine-tuning documentation. |
 | `scripts/results_celltype_models.ipynb` | Results-aggregation notebook. |
 
@@ -71,7 +72,7 @@ fork and would have constituted unnecessary republishing of upstream material.
 
 Refer to upstream Genentech/decima at commit `d04961e` for these files.
 
-## Pristine upstream files retained (11)
+## Pristine upstream files retained (10)
 
 These files are byte-identical to upstream HEAD and are kept either because
 they are imported by our modified/new code, are required for the package to
@@ -85,5 +86,4 @@ clause.
 - `src/decima/metrics.py` (imported by training)
 - `src/decima/preprocess.py`
 - `src/decima/variant.py`
-- `src/decima/write_hdf5.py`
 - `tests/conftest.py` (empty PyScaffold stub)

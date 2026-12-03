@@ -110,6 +110,11 @@ analysis and does not build this target.
 sbatch daniodecima-main/scripts/submit_decima_finetune.sh
 ```
 
+This launcher runs `daniodecima-main/scripts/decima_finetune.py`, which trained the sixteen
+released Zebrahub checkpoints. `scripts/finetune.py`, `scripts/submit_decima.sh` and
+`notebooks/3_training/01_finetune.*` are earlier entry points. They did not produce the released
+checkpoints, and their settings differ from the released runs.
+
 ### Generate Predictions
 ```bash
 sbatch daniodecima-applications-main/notebooks/4_evaluation/00_submit_predict_decima.sh
@@ -119,6 +124,15 @@ sbatch daniodecima-applications-main/notebooks/4_evaluation/00_submit_predict_de
 ```bash
 sbatch daniodecima-applications-main/notebooks/5_specificity/00_submit_combined_attributions.sh
 ```
+
+The attribution analysis uses 1,135 held-out test genes. They are the test genes in the
+attribution table (3,483 genes) that are also in
+`daniodecima-applications-main/notebooks/2_dataset/highly_variable_genes.txt` (8,579 genes). That
+list is scanpy's highly-variable-gene call on the processed training target, and
+`build_highly_variable_genes.py` in the same directory records the call. The original list file
+was not kept, so this copy was regenerated on 2026-12-03 with scanpy 1.10.4. It gives the same
+1,135 genes. `04_analyze_attributions_celltypes_decima.ipynb` reads the list from an absolute
+path, so point that path at this file, and match genes on the table's `gene` column.
 
 ### Regulatory Element Design
 ```bash

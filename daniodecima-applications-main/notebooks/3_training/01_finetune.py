@@ -27,6 +27,8 @@ bs = 4
 gpus = [0,1]
 
 # %%
+# NOTE: scripts/finetune.py did not produce the released DanioDecima checkpoints. To
+# reproduce them, use scripts/submit_decima_finetune.sh, which runs decima_finetune.py.
 for rep, gpu in enumerate(gpus):
     name=f'decima_v20250306_rep{rep}'
     

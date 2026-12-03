@@ -14,7 +14,7 @@ This directory is a fork of [Genentech/decima-applications](https://github.com/G
 |---|---|
 | Pristine (byte-equal to upstream HEAD) | 1 |
 | Modified | 4 |
-| New (added by DanioDecima authors) | 35 |
+| New (added by DanioDecima authors) | 39 |
 | Deleted (upstream-only material removed for our scope) | 49 |
 
 The DanioDecima fork is concerned with zebrafish single-cell developmental
@@ -33,20 +33,22 @@ in the file documents the modification.
 |---|---|
 | `notebooks/4_evaluation/01_evaluate.ipynb` | Adapted evaluation logic for zebrafish cell-type fine-tuning checkpoints. |
 | `notebooks/4_evaluation/00_predict.ipynb` | Adapted prediction pipeline; removed upstream-specific scaffolding. |
-| `notebooks/3_training/01_finetune.ipynb` | Minor edits to the upstream training notebook for zebrafish data. |
+| `notebooks/3_training/01_finetune.ipynb` | Minor edits to the upstream training notebook for zebrafish data. Added a note that `scripts/finetune.py`, which it launches, did not produce the released checkpoints. |
 | `notebooks/6_cell_states/modisco_simple.py` | Minor adjustment for our motif-attribution workflow. |
 
-## New files (35)
+## New files (39)
 
 Files added by the DanioDecima authors. These constitute the genuinely novel
 zebrafish work in this fork.
 
 ### Zebrafish data preparation
 - `notebooks/0_sc_data_prep/zf-prep.ipynb`, `zf-prep.py`
+- `notebooks/0_sc_data_prep/build_pseudobulk.py`, `annotation_fine_celltypes.csv`
 
 ### Zebrafish dataset construction
 - `notebooks/2_dataset/zebrafish.ipynb`, `zebrafish.py`
 - `notebooks/2_dataset/zebrafish_data_exploration.ipynb`
+- `notebooks/2_dataset/build_highly_variable_genes.py`, `highly_variable_genes.txt`
 
 ### Training (jupytext export of modified upstream notebook)
 - `notebooks/3_training/01_finetune.py`

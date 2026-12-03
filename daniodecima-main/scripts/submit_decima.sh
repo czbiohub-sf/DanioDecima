@@ -34,6 +34,8 @@ rep=0
 name="decima_v20250330_pretrained-human_rep${rep}_smooth-gp-01"
 
 # Run the fine-tuning script
+# NOTE: finetune.py did not produce the released DanioDecima checkpoints. To reproduce
+# them, use submit_decima_finetune.sh, which runs decima_finetune.py.
 python ${scripts_dir}/finetune.py \
     --name ${name} \
     --dir ${save_dir} \

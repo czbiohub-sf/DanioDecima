@@ -1,3 +1,8 @@
+# Modified from the original Genentech/decima source by the DanioDecima authors
+# (Chan Zuckerberg Biohub) on 2026-11-17. See daniodecima-main/FORK_NOTES.md for the scope of
+# modifications. Original copyright Genentech, Inc., 2024 (Genentech Non-Commercial
+# Software License v1.0).
+
 import h5py
 import numpy as np
 from grelu.sequence.format import convert_input_type
